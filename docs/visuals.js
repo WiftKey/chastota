@@ -93,7 +93,10 @@ const Visuals = (() => {
     }
     if(!miniature){
       const pad=unit*.082;
-      g.save();g.globalAlpha=.8;g.fillStyle=s.ink;g.translate(w-pad-unit*.043,pad*.76);g.scale(unit*.043/344,unit*.043/344);g.translate(-57,-49);g.fill(sign,"evenodd");g.restore();
+      if(s.watermark){
+        g.save();g.globalAlpha=.8;g.fillStyle=s.ink;g.translate(w-pad-unit*.043,pad*.76);
+        g.scale(unit*.043/344,unit*.043/344);g.translate(-57,-49);g.fill(sign,"evenodd");g.restore();
+      }
       if(s.caption||s.cover){
         const top=s.position==="top", center=s.position==="center", size=unit*.115;
         let x=center?w/2:pad,y=top?pad:h-pad-size;

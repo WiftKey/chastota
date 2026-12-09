@@ -2,16 +2,11 @@
 (() => {
   const $=id=>document.getElementById(id);
   const canvas=$("screen"), formats=$("format"), seek=$("seek");
-  const settings=["ink","bg","gain","density","weight","smooth","grid","glow","titleText","artist","position","letter","caption","ratio","quality","fps","format"];
-  const options = [
-    ["MP4 · H.264","video/mp4;codecs=avc1.42E01E,mp4a.40.2"],
-    ["WebM · VP9","video/webm;codecs=vp9,opus"],["WebM · VP8","video/webm;codecs=vp8,opus"],["MP4","video/mp4"],["WebM","video/webm"]
-  ];
-  for(const [label,mime] of options){
-    if(window.MediaRecorder?.isTypeSupported(mime))formats.add(new Option(label,mime));
-  }
-  const recordable=Boolean(formats.length && canvas.captureStream);
-  if(!recordable){formats.add(new Option("Запись недоступна",""));$("export").title="Этот браузер не поддерживает запись видео";}
+  const settings=["ink","bg","gain","density","weight","smooth","grid","glow","watermark","titleText","artist","position","letter","caption","ratio","quality","fps","format"];
+  const nativeTypes=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"]
+    .filter(mime=>window.MediaRecorder?.isTypeSupported(mime));
+  const recordable=Boolean(window.MediaRecorder && canvas.captureStream);
+  if(!recordable)$("export").title="Этот браузер не поддерживает запись видео";
   let mode="orbit", cover=null, fileName="Демотрек", buffer=null, ctx, analyser, monitorGain, freq, wave;
   let playing=null, offset=0, anchor=0, generation=0, coverGeneration=0, loading=false, coverLoading=false, muted=false;
   let recording=null, downloadURL="", dirty=true, lastFrame=-1, seekRevision=0;
@@ -23,7 +18,7 @@
     return {mode,cover,title:$("titleText").value,artist:$("artist").value,position:$("position").value,
       letter:$("letter").value,caption:$("caption").checked,ink:$("ink").value,bg:$("bg").value,
       gain:+$("gain").value,density:+$("density").value,weight:+$("weight").value,
-      grid:$("grid").checked,glow:$("glow").checked};
+      grid:$("grid").checked,glow:$("glow").checked,watermark:$("watermark").checked};
   }
   function invalidateDownload(){
     if(downloadURL){URL.revokeObjectURL(downloadURL);downloadURL="";$("download").removeAttribute("href");$("download").hidden=true;}
@@ -38,6 +33,9 @@
     $("dimensions").textContent=w+" × "+h;
     $("trackName").textContent=scene.title||fileName;
     $("sourceName").textContent=fileName;
+    $("formatHint").textContent=nativeTypes.some(type=>type.startsWith("video/"+formats.value))
+      ?"Запись идёт в реальном времени от начала до конца трека. Звук входит в видео."
+      :"После записи браузер преобразует видео на устройстве. При первом преобразовании потребуется интернет для загрузки кодировщика.";
     if(analyser)analyser.smoothingTimeConstant=+$("smooth").value/100;
     for(const id of ["gain","density","weight","smooth"]){
       document.querySelector('output[for="'+id+'"]').value=$(id).value+(id==="density"?"":"%");
@@ -165,7 +163,7 @@
   $("removeCover").onclick=()=>{coverGeneration++;coverLoading=false;cover=null;$("cover").value="";$("removeCover").hidden=true;invalidateDownload();sync();controls();};
   $("reset").onclick=()=>{
     for(const id of ["gain","density","weight","smooth","ink","bg","letter"]){$(id).value=$(id).defaultValue;}
-    for(const id of ["grid","glow","caption"])$(id).checked=true;
+    for(const id of ["grid","glow","watermark","caption"])$(id).checked=true;
     mode="orbit";$("position").selectedIndex=0;invalidateDownload();sync();
   };
   function render(force=false){
@@ -174,7 +172,7 @@
     if(playing||dirty||force){
       Visuals.paint(canvas,readScene(),buffer?freq:null,buffer?wave:null,t);
       dirty=false;seek.value=Math.round(t/duration()*1000);$("clock").textContent=stamp(t)+" / "+stamp(duration());
-      if(recording)$("progress").value=100*t/duration();
+      if(recording&&!recording.worker)$("progress").value=100*t/duration();
     }
   }
   function tick(ts){
@@ -187,27 +185,72 @@
     if(job.rec?.state==="recording")job.rec.stop();
     if(!success)halt();
   }
-  function finishJob(job){
+  function finishJob(job,video){
     if(recording!==job)return;
-    if(job.dest)analyser.disconnect(job.dest);
-    job.stream?.getTracks().forEach(t=>t.stop());
+    releaseStream(job);
+    job.worker?.terminate();
     recording=null;controls();
     $("cancel").hidden=true;$("progress").hidden=true;
-    if(job.success&&job.chunks.length){
-      const mime=job.rec.mimeType||job.mime;
-      downloadURL=URL.createObjectURL(new Blob(job.chunks,{type:mime}));
+    if(video){
+      downloadURL=URL.createObjectURL(video);
       const link=$("download");link.href=downloadURL;
-      link.download=($("titleText").value.trim().replace(/[<>:"/\\|?*\x00-\x1f]/g,"_")||"chastota")+"."+(mime.includes("mp4")?"mp4":"webm");
+      link.download=($("titleText").value.trim().replace(/[<>:"/\\|?*\x00-\x1f]/g,"_")||"chastota")+"."+job.format;
       link.hidden=false;$("renderTitle").textContent="Видео готово";$("renderNote").textContent="Запись завершена. Сохраните ролик со звуком.";
     }else{
       $("renderTitle").textContent=job.message||"Запись отменена";
       $("renderNote").textContent="Можно изменить настройки и запустить экспорт снова.";
     }
   }
+  function releaseStream(job){
+    if(job.dest){analyser.disconnect(job.dest);job.dest=null;}
+    job.stream?.getTracks().forEach(track=>track.stop());
+    job.stream=null;
+  }
+  function recordingStopped(job){
+    if(recording!==job)return;
+    releaseStream(job);
+    if(!job.success||!job.chunks.length){finishJob(job);return;}
+    const mime=(job.chunks[0].type||job.rec.mimeType).split(";")[0].toLowerCase();
+    const source=new Blob(job.chunks,{type:mime});
+    job.chunks.length=0;
+    if(mime==="video/"+job.format){finishJob(job,source);return;}
+    $("renderTitle").textContent="Подготовка "+job.format.toUpperCase();
+    $("renderNote").textContent="Загружаем кодировщик. Оставьте вкладку открытой.";
+    $("progress").removeAttribute("value");
+    const fail=()=>{job.message="Не удалось преобразовать видео. Проверьте соединение и доступную память.";finishJob(job);};
+    try{
+      job.worker=new Worker("convert.js");
+      job.worker.onerror=fail;
+      job.worker.onmessage=({data})=>{
+        if(recording!==job)return;
+        if(data.video){finishJob(job,data.video);return;}
+        if(data.error){fail();return;}
+        $("renderNote").textContent="Преобразуем видео со звуком на вашем устройстве.";
+        $("progress").value=Math.min(99,100*data.seconds/duration());
+      };
+      job.worker.postMessage({source,format:job.format,fps:+$("fps").value});
+    }catch{fail();}
+  }
+  function recordStream(job){
+    const wanted="video/"+job.format;
+    const types=[...nativeTypes.filter(t=>t.startsWith(wanted)),...nativeTypes.filter(t=>!t.startsWith(wanted)),""];
+    for(const type of types){
+      try{
+        const config={videoBitsPerSecond:+$("quality").value===1080?10000000:5000000};
+        if(type)config.mimeType=type;
+        const recorder=new MediaRecorder(job.stream,config);
+        recorder.ondataavailable=event=>{if(event.data.size)job.chunks.push(event.data);};
+        recorder.onerror=()=>endRecording(false,"Браузер прервал запись");
+        recorder.onstop=()=>recordingStopped(job);
+        recorder.start(500);job.rec=recorder;return;
+      }catch{ /* Try the next encoder supported by this browser and stream. */ }
+    }
+    throw new Error("No suitable recorder");
+  }
   $("export").onclick=async()=>{
     if(recording||loading||coverLoading||!recordable)return;
     halt();invalidateDownload();status("");
-    const job={chunks:[],success:false,mime:formats.value};recording=job;controls();
+    const job={chunks:[],success:false,format:formats.value};recording=job;controls();
     $("renderBox").hidden=false;$("renderTitle").textContent="Идёт запись видео";
     $("renderNote").textContent="Не закрывайте вкладку и оставьте её на экране до конца трека.";
     $("progress").hidden=false;$("progress").value=0;$("cancel").hidden=false;
@@ -217,17 +260,13 @@
       if(!buffer)buffer=demo();offset=0;render(true);
       job.stream=canvas.captureStream(+$("fps").value);job.dest=ctx.createMediaStreamDestination();analyser.connect(job.dest);
       job.stream.addTrack(job.dest.stream.getAudioTracks()[0]);
-      job.rec=new MediaRecorder(job.stream,{mimeType:job.mime,videoBitsPerSecond:+$("quality").value===1080?10000000:5000000});
-      job.rec.ondataavailable=e=>{if(e.data.size)job.chunks.push(e.data);};
-      job.rec.onerror=()=>endRecording(false,"Браузер прервал запись");
-      job.rec.onstop=()=>finishJob(job);
-      job.rec.start(500);start(0);render(true);
+      recordStream(job);start(0);render(true);
     }catch{endRecording(false,"Не удалось начать запись в выбранном формате");if(!job.rec||job.rec.state==="inactive")finishJob(job);}
   };
-  $("cancel").onclick=()=>{const job=recording;if(!job)return;endRecording(false);if(!job.rec)finishJob(job);};
+  $("cancel").onclick=()=>{const job=recording;if(!job)return;endRecording(false);if(!job.rec||job.worker)finishJob(job);};
   window.addEventListener("beforeunload",e=>{if(recording){e.preventDefault();e.returnValue="";}});
   document.addEventListener("visibilitychange",()=>{
-    if(document.hidden&&recording){
+    if(document.hidden&&recording&&!recording.worker){
       const job=recording;endRecording(false,"Запись прервана, вкладка скрыта");if(!job.rec)finishJob(job);
     }
   });
