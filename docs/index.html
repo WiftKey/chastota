@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Частота — визуализатор музыки онлайн из MP3 с экспортом видео</title>
+  <meta name="description" content="Создайте видео под музыку в браузере. Загрузите MP3, выберите спектр, волну или кольцо, настройте цвета, добавьте обложку и скачайте ролик со звуком.">
+  <link rel="canonical" href="https://wiftkey.github.io/chastota/">
+  <meta property="og:url" content="https://wiftkey.github.io/chastota/">
+  <meta property="og:image" content="https://wiftkey.github.io/chastota/preview.png">
+  <meta property="og:image:alt" content="Фиолетовая точечная орбита на графитовом фоне в визуализаторе Частота">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:title" content="Частота — визуализатор музыки онлайн">
+  <meta property="og:description" content="Восемь способов увидеть звук. Настройте спектр, оформите трек и экспортируйте музыкальное видео прямо в браузере.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#101119">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="studio.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Частота","applicationCategory":"MultimediaApplication","operatingSystem":"Web","inLanguage":"ru","description":"Браузерный визуализатор музыки с загрузкой MP3, настройкой спектра и экспортом видео со звуком.","featureList":["Спектральные полосы","Осциллограмма","Круговой спектр","Настройка цветов и обложки","Экспорт видео со звуком"],"offers":{"@type":"Offer","price":"0","priceCurrency":"RUB"}}</script>
+</head>
+<body>
+<header class="mast"><div class="mast-inner"><a class="brand" href="#studio" aria-label="Частота, студия"><img src="icon.svg" width="28" height="33" alt="">Wiftkey <small>/ Частота</small></a>
+  <nav aria-label="Навигация"><a class="nav-on" href="#studio">Студия</a><button id="guideBtn">Инструкция</button></nav>
+  <span class="local"><i></i> Локальная обработка</span></div></header>
+<main id="studio">
+  <div class="intro"><div><p class="eyebrow"><span class="rule"></span> АУДИОСТУДИЯ</p><h1>Визуализатор <em>музыки.</em></h1></div>
+  <div class="actions"><button id="upload" class="button secondary"><span aria-hidden="true">＋</span> Загрузить трек</button><button id="export" class="button primary"><span class="rec-icon" aria-hidden="true"></span> Экспорт видео</button></div></div>
+  <input type="file" id="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" hidden>
+  <div class="workspace">
+    <section class="monitor panel"><div class="panel-head"><h2><i class="screen-icon"></i>Монитор</h2><span class="small mono" id="dimensions">1280 × 720</span></div>
+      <div class="stage" id="stage"><canvas id="screen" width="1280" height="720" aria-label="Предпросмотр визуализации трека"></canvas></div>
+      <div class="transport"><button class="play" id="play" aria-label="Воспроизвести"><i></i></button><div class="track-meta"><strong id="trackName">Ночная частота</strong><small id="sourceName">Демотрек</small></div>
+      <label class="sr" for="seek">Позиция в треке</label><input id="seek" type="range" min="0" max="1000" value="0"><span class="time mono" id="clock">0:00 / 0:12</span><button class="sound" id="mute" aria-label="Выключить звук">♪</button></div>
+    </section>
+    <section class="inspector panel"><div class="panel-head"><h2><i class="tune-icon">☷</i>Настройки</h2><button class="reset" id="reset" title="Восстановить настройки оформления">Сбросить</button></div>
+      <div class="tabs" role="group" aria-label="Раздел настроек"><button data-tab="look" aria-pressed="true">Вид</button><button data-tab="track" aria-pressed="false">Трек</button><button data-tab="video" aria-pressed="false">Видео</button></div>
+      <fieldset id="settings"><legend class="sr">Настройки визуализации</legend>
+      <div id="look" class="tab-body"><h3>Форма сигнала</h3><div id="modes" class="modes"></div>
+        <h3>Палитра</h3><div class="colors"><label><input id="ink" type="color" value="#a35cff">Сигнал</label><label><input id="bg" type="color" value="#101119">Фон</label></div>
+        <details><summary>Тонкая настройка</summary><div class="fields">
+          <label>Чувствительность <output for="gain"></output><input id="gain" type="range" min="30" max="200" value="100"></label>
+          <label>Плотность <output for="density"></output><input id="density" type="range" min="20" max="160" value="86"></label>
+          <label>Толщина <output for="weight"></output><input id="weight" type="range" min="20" max="95" value="66"></label>
+          <label>Сглаживание <output for="smooth"></output><input id="smooth" type="range" min="0" max="95" value="68"></label>
+          <label class="check"><input id="grid" type="checkbox" checked> Координатная сетка</label><label class="check"><input id="glow" type="checkbox" checked> Свечение</label>
+        </div></details></div>
+      <div id="track" class="tab-body" hidden><h3>Подпись и обложка</h3><div class="fields">
+        <label>Название трека<input id="titleText" maxlength="100" value="Ночная частота"></label><label>Исполнитель<input id="artist" maxlength="100" value="Wiftkey Studio"></label>
+        <label>Расположение<select id="position"><option value="bottom">Внизу слева</option><option value="top">Вверху слева</option><option value="center">Внизу по центру</option></select></label>
+        <label>Цвет подписи<input id="letter" type="color" value="#e8f3ff"></label>
+        <label>Обложка трека<input id="cover" type="file" accept="image/png,image/jpeg,image/webp,image/avif"></label><button id="removeCover" class="minor" hidden>Убрать обложку</button>
+        <label class="check"><input id="caption" type="checkbox" checked> Показывать подпись</label></div></div>
+      <div id="video" class="tab-body" hidden><h3>Параметры видео</h3><div class="fields">
+        <label>Соотношение сторон<select id="ratio"><option value="wide">16:9 · Горизонтальное</option><option value="square">1:1 · Квадрат</option><option value="tall">9:16 · Вертикальное</option></select></label>
+        <label>Разрешение по короткой стороне<select id="quality"><option value="720">720 px</option><option value="1080">1080 px</option></select></label>
+        <label>Частота кадров<select id="fps"><option>30</option><option>60</option></select></label>
+        <label>Формат<select id="format"></select></label><p class="hint">Запись идёт в реальном времени от начала до конца трека. Звук входит в видео.</p></div></div>
+      </fieldset>
+    </section>
+    <section class="presets panel"><div class="panel-head"><h2>Пресеты</h2><span class="small">Готовое оформление</span></div><div class="preset-list" id="presets"></div></section>
+  </div>
+  <section id="renderBox" hidden class="render-box panel" aria-label="Экспорт видео"><strong id="renderTitle"></strong><p id="renderNote"></p><progress id="progress" max="100" value="0"></progress><button id="cancel" class="minor">Отменить экспорт</button><a id="download" class="button primary" hidden>Скачать видео</a></section>
+  <p id="status" role="status" aria-live="polite"></p>
+</main>
+<dialog id="guide"><button class="minor close" autofocus>Закрыть</button><p class="eyebrow">ЧАСТОТА</p><h2>Как создать видео</h2><ol><li>Загрузите MP3 или прослушайте демотрек кнопкой воспроизведения под монитором.</li><li>Выберите форму сигнала и палитру. В разделе «Трек» добавьте название, исполнителя и обложку.</li><li>В разделе «Видео» выберите пропорции, разрешение и формат. Нажмите «Экспорт видео» и оставьте вкладку открытой до конца записи.</li><li>Нажмите «Скачать видео», чтобы сохранить ролик со звуком.</li></ol></dialog>
+<noscript>Для загрузки музыки, отрисовки спектра и экспорта видео включите JavaScript в браузере.</noscript>
+<script src="visuals.js"></script><script src="studio.js"></script>
+</body></html>

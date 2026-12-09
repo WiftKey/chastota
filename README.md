@@ -50,7 +50,7 @@ Web Audio API декодирует аудио и анализирует его �
 
 ## GitHub Pages и поиск
 
-Сайт публикуется из каталога `/docs` ветки `main`. В статическом HTML находятся русскоязычные заголовок и описание, Open Graph, карточка для соцсетей, канонический URL и разметка Schema.org WebApplication. Карта сайта доступна по пути [sitemap.xml](https://wiftkey.github.io/chastota/sitemap.xml). При переносе на другой адрес обновите абсолютные ссылки в HTML, карте сайта и этом README.
+Исходники студии лежат в каталоге `docs` ветки `main`. Для публикации содержимое этого каталога помещается в корень ветки `gh-pages`. В статическом HTML находятся русскоязычные заголовок и описание, Open Graph, карточка для соцсетей, канонический URL и разметка Schema.org WebApplication. Карта сайта доступна по пути [sitemap.xml](https://wiftkey.github.io/chastota/sitemap.xml). При переносе на другой адрес обновите абсолютные ссылки в HTML, карте сайта и этом README.
 
 **Темы GitHub** · `music-visualizer` · `audio-visualizer` · `audio-spectrum` · `waveform` · `mp3` · `web-audio-api` · `canvas` · `mediarecorder` · `video-export` · `github-pages` · `javascript` · `generative-art`
 
