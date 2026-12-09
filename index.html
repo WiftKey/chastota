@@ -44,6 +44,7 @@
           <label>Толщина <output for="weight"></output><input id="weight" type="range" min="20" max="95" value="66"></label>
           <label>Сглаживание <output for="smooth"></output><input id="smooth" type="range" min="0" max="95" value="68"></label>
           <label class="check"><input id="grid" type="checkbox" checked> Координатная сетка</label><label class="check"><input id="glow" type="checkbox" checked> Свечение</label>
+          <label class="check"><input id="watermark" type="checkbox" checked> Показывать водяной знак</label>
         </div></details></div>
       <div id="track" class="tab-body" hidden><h3>Подпись и обложка</h3><div class="fields">
         <label>Название трека<input id="titleText" maxlength="100" value="Ночная частота"></label><label>Исполнитель<input id="artist" maxlength="100" value="Wiftkey Studio"></label>
@@ -55,7 +56,7 @@
         <label>Соотношение сторон<select id="ratio"><option value="wide">16:9 · Горизонтальное</option><option value="square">1:1 · Квадрат</option><option value="tall">9:16 · Вертикальное</option></select></label>
         <label>Разрешение по короткой стороне<select id="quality"><option value="720">720 px</option><option value="1080">1080 px</option></select></label>
         <label>Частота кадров<select id="fps"><option>30</option><option>60</option></select></label>
-        <label>Формат<select id="format"></select></label><p class="hint">Запись идёт в реальном времени от начала до конца трека. Звук входит в видео.</p></div></div>
+        <label>Формат<select id="format"><option value="mp4">MP4</option><option value="webm">WebM</option></select></label><p class="hint" id="formatHint">Запись идёт в реальном времени от начала до конца трека. Звук входит в видео.</p></div></div>
       </fieldset>
     </section>
     <section class="presets panel"><div class="panel-head"><h2>Пресеты</h2><span class="small">Готовое оформление</span></div><div class="preset-list" id="presets"></div></section>
@@ -65,5 +66,5 @@
 </main>
 <dialog id="guide"><button class="minor close" autofocus>Закрыть</button><p class="eyebrow">ЧАСТОТА</p><h2>Как создать видео</h2><ol><li>Загрузите MP3 или прослушайте демотрек кнопкой воспроизведения под монитором.</li><li>Выберите форму сигнала и палитру. В разделе «Трек» добавьте название, исполнителя и обложку.</li><li>В разделе «Видео» выберите пропорции, разрешение и формат. Нажмите «Экспорт видео» и оставьте вкладку открытой до конца записи.</li><li>Нажмите «Скачать видео», чтобы сохранить ролик со звуком.</li></ol></dialog>
 <noscript>Для загрузки музыки, отрисовки спектра и экспорта видео включите JavaScript в браузере.</noscript>
-<script src="visuals.js"></script><script src="studio.js"></script>
+<script src="visuals.js?v=2"></script><script src="studio.js?v=2"></script>
 </body></html>
